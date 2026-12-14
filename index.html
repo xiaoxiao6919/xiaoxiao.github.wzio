@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<!-- ==========================================================================
+     个人动态作品集 · 静态站点（原生 HTML / CSS / JavaScript，零依赖）
+     --------------------------------------------------------------------------
+     结构：index.html + config.js + style.css + app.js + assets/
+     改文案、换素材、改联系方式：只动 config.js，改完刷新即可。
+     所有素材路径都用相对路径（assets/xxx），可直接部署到 GitHub Pages。
+     详细使用说明见同目录的 使用说明.txt。
+     ========================================================================== -->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#faf9f7" />
+  <meta name="description" content="个人动态作品集 —— 项目、实习与校园经历" />
+  <title>廖小燕 · 个人作品集</title>
+
+  <!-- ===== 分享预览卡片：发链接到微信 / 社交平台时显示标题、描述和封面缩略图 =====
+       内容与 og:image 路径集中在 config.js 的 share 一项，
+       页面加载时 app.js 会自动把这里补全（并把相对图片路径转成完整网址）。 -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="廖小燕 · 个人作品集" />
+  <meta property="og:description" content="数据分析 / 产品运营 · 项目、实习与校园经历" />
+  <meta property="og:image" content="assets/portrait-default.webp" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="廖小燕 · 个人作品集" />
+  <meta name="twitter:description" content="数据分析 / 产品运营 · 项目、实习与校园经历" />
+  <meta name="twitter:image" content="assets/portrait-default.webp" />
+
+  <!-- favicon：内嵌粉色圆点 SVG，无需额外文件，标签页一眼能认出 -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fff5d6'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%23ff5c8a'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23fff5d6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <!-- ====================================================================
+       第一层：开场视频
+       铺满整个屏幕，视频下方垫一张兜底图，视频加载失败也不会开天窗。
+       点击任意位置 / 按钮后，这层会淡出并轻微放大，过渡到主界面。
+       ==================================================================== -->
+  <section id="intro" class="intro" aria-label="开场介绍">
+    <!-- 兜底图：JS 会把它设成配置里的 fallbackImage -->
+    <div id="introFallback" class="intro__fallback" aria-hidden="true"></div>
+
+    <!-- 视频：muted + playsinline 是移动端自动播放的必要条件 -->
+    <video
+      id="introVideo"
+      class="intro__video"
+      autoplay
+      muted
+      playsinline
+      loop
+      preload="metadata"
+      aria-hidden="true"
+    ></video>
+
+    <!-- 顶部渐隐遮罩，让文字在视频上更清楚 -->
+    <div class="intro__veil" aria-hidden="true"></div>
+
+    <!-- 开场文字区 -->
+    <div class="intro__content">
+      <p class="intro__eyebrow" id="introEyebrow">PORTFOLIO · 2026</p>
+      <h1 class="intro__title" id="introName">你好，我是廖小燕</h1>
+      <p class="intro__subtitle" id="introRole">数据分析 / 产品运营</p>
+
+      <button type="button" id="enterBtn" class="intro__enter">
+        <span id="enterLabel">进入作品集</span>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <button type="button" id="skipBtn" class="intro__skip">跳过开场</button>
+    <p class="intro__hint" id="introHint">点击任意位置进入</p>
+  </section>
+
+
+  <!-- ====================================================================
+       第二层：主界面
+       初始是透明的，由 JS 在视频结束后淡入。
+       ==================================================================== -->
+  <main id="main" class="main" aria-hidden="true">
+
+    <!-- ==================================================================
+         封面舞台：整张封面铺满，人物在中间，4 张票券卡片悬在四周。
+         实现要点：
+           · 两张封面图叠在一起，悬停卡片时上层那张淡入（人物动作切换）
+           · 4 个透明热区按 config.js 里的百分比坐标贴在票券位置上
+           · 热区悬停时浮出红色「查看详情」按钮，点击打开详情面板
+         ================================================================== -->
+    <section class="cover" aria-label="个人封面">
+      <div class="cover__stage" id="coverStage">
+        <!-- 两层封面图：底层默认，上层视线图（悬停时淡入） -->
+        <img id="portraitBase" class="cover__img cover__img--base" alt="个人封面" decoding="async" />
+        <img id="portraitGaze" class="cover__img cover__img--gaze" alt="" decoding="async" />
+
+        <!-- 4 个票券热区由 app.js 根据 config.js 动态生成，叠在图片上方 -->
+        <div class="cover__spots" id="spots"></div>
+      </div>
+    </section>
+  </main>
+
+
+  <!-- ====================================================================
+       第三层：项目详情弹窗
+       backdrop 负责毛玻璃遮罩，panel 负责卡片放大动画（FLIP 思路）。
+       ==================================================================== -->
+  <div id="modal" class="modal" hidden>
+    <!-- 毛玻璃遮罩：点击它关闭弹窗 -->
+    <div class="modal__backdrop" id="modalBackdrop"></div>
+
+    <div
+      class="modal__panel"
+      id="modalPanel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modalTitle"
+      tabindex="-1"
+    >
+      <button type="button" id="modalClose" class="modal__close" aria-label="关闭详情">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6"
+                stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <div class="modal__body" id="modalBody">
+        <!-- 内容由 app.js 注入 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 先加载配置，再加载逻辑，顺序不能反 -->
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
